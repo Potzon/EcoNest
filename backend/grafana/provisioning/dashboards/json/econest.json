@@ -1,0 +1,936 @@
+{
+  "uid": "econest-main",
+  "title": "EcoNest · Palomas en Bilbao",
+  "description": "Recuento, mapa de calor, historial y capturas de las detecciones de EcoNest.",
+  "tags": [
+    "econest"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "version": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "zone",
+        "label": "Zona",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "econest-pg"
+        },
+        "query": "SELECT DISTINCT zone FROM devices ORDER BY 1",
+        "definition": "SELECT DISTINCT zone FROM devices ORDER BY 1",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "refresh": 1,
+        "sort": 1,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "api_url",
+        "label": "URL de la API",
+        "type": "textbox",
+        "description": "Dirección desde la que el navegador puede abrir las capturas.",
+        "query": "http://localhost:8000",
+        "current": {
+          "text": "http://localhost:8000",
+          "value": "http://localhost:8000"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Palomas en el periodo",
+      "description": "Suma de aves detectadas en el rango de tiempo y zonas seleccionados.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COALESCE(SUM(count), 0) AS palomas FROM detections WHERE $__timeFilter(timestamp) AND ('__all__' IN (${zone:sqlstring}) OR zone IN (${zone:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Detecciones en el periodo",
+      "description": "Número de fotos en las que el modelo encontró al menos un ave.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS detecciones FROM detections WHERE $__timeFilter(timestamp) AND ('__all__' IN (${zone:sqlstring}) OR zone IN (${zone:sqlstring}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Zona con más palomas",
+      "description": "Zona con más aves detectadas en el periodo.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT zone FROM detections WHERE $__timeFilter(timestamp) AND ('__all__' IN (${zone:sqlstring}) OR zone IN (${zone:sqlstring})) GROUP BY zone ORDER BY SUM(count) DESC LIMIT 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "—",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Dispositivos online",
+      "description": "Raspberry Pi con un heartbeat en los últimos 180 s (mismo umbral que la API).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE last_seen > now() - interval '180 seconds') AS online FROM (SELECT d.id, MAX(s.timestamp) AS last_seen FROM devices d LEFT JOIN device_status s ON s.device_id = d.id WHERE ('__all__' IN (${zone:sqlstring}) OR d.zone IN (${zone:sqlstring})) GROUP BY d.id) t"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Palomas a lo largo del tiempo, por zona",
+      "description": "Aves detectadas agrupadas por intervalo (se ajusta solo al rango de tiempo).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 9
+      },
+      "interval": "1h",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(timestamp, $__interval, 0), zone AS metric, SUM(count) AS value\nFROM detections WHERE $__timeFilter(timestamp) AND ('__all__' IN (${zone:sqlstring}) OR zone IN (${zone:sqlstring}))\nGROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "barAlignment": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "bargauge",
+      "title": "Palomas por zona",
+      "description": "Total de aves detectadas en cada zona durante el periodo.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT zone, SUM(count) AS palomas FROM detections WHERE $__timeFilter(timestamp) AND ('__all__' IN (${zone:sqlstring}) OR zone IN (${zone:sqlstring}))\nGROUP BY zone ORDER BY palomas DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "top",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "geomap",
+      "title": "Mapa de calor de palomas",
+      "description": "Cada dispositivo pesa según las aves que ha detectado en el periodo. Pasa el ratón por un punto para ver la zona.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 14,
+        "h": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT zone, device_id, lat, lon, SUM(count) AS palomas\nFROM detections WHERE $__timeFilter(timestamp) AND ('__all__' IN (${zone:sqlstring}) OR zone IN (${zone:sqlstring}))\nGROUP BY zone, device_id, lat, lon"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-YlRd"
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "view": {
+          "id": "coords",
+          "lat": 43.263,
+          "lon": -2.935,
+          "zoom": 13,
+          "allLayers": true
+        },
+        "controls": {
+          "showZoom": true,
+          "mouseWheelZoom": true,
+          "showAttribution": true
+        },
+        "tooltip": {
+          "mode": "details"
+        },
+        "basemap": {
+          "type": "osm-standard",
+          "name": "OpenStreetMap",
+          "config": {}
+        },
+        "layers": [
+          {
+            "type": "heatmap",
+            "name": "Calor",
+            "tooltip": false,
+            "location": {
+              "mode": "coords",
+              "latitude": "lat",
+              "longitude": "lon"
+            },
+            "config": {
+              "weight": {
+                "field": "palomas",
+                "fixed": 1,
+                "min": 0,
+                "max": 1
+              },
+              "blur": 25,
+              "radius": 20
+            }
+          },
+          {
+            "type": "markers",
+            "name": "Dispositivos",
+            "tooltip": true,
+            "location": {
+              "mode": "coords",
+              "latitude": "lat",
+              "longitude": "lon"
+            },
+            "config": {
+              "showLegend": false,
+              "style": {
+                "size": {
+                  "fixed": 6
+                },
+                "color": {
+                  "fixed": "dark-blue"
+                },
+                "opacity": 0.8,
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "text": {
+                  "mode": "field",
+                  "field": "palomas",
+                  "fixed": ""
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetY": -14,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "barchart",
+      "title": "¿A qué hora hay más palomas?",
+      "description": "Aves detectadas en el periodo, sumadas por hora del día (hora de Bilbao).",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 13,
+        "w": 10,
+        "h": 13
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT lpad(h::text, 2, '0') || 'h' AS hora, COALESCE(SUM(d.count), 0) AS palomas\nFROM generate_series(0, 23) AS h\nLEFT JOIN detections d ON EXTRACT(HOUR FROM d.timestamp AT TIME ZONE 'Europe/Madrid') = h\n  AND $__timeFilter(d.timestamp) AND ('__all__' IN (${zone:sqlstring}) OR d.zone IN (${zone:sqlstring}))\nGROUP BY h ORDER BY h"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "vertical",
+        "xField": "hora",
+        "showValue": "never",
+        "barWidth": 0.8,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Últimas detecciones (con captura)",
+      "description": "Historial de detecciones. Pulsa en la captura para abrirla a tamaño completo. Las imágenes las sirve la API en ${api_url}.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT timestamp AS \"Hora\", zone AS \"Zona\", device_id AS \"Dispositivo\", count AS \"Palomas\",\n  (SELECT MAX((x->>'confidence')::float) FROM jsonb_array_elements(detections) x) AS \"Confianza máx.\",\n  CASE WHEN screenshot_path IS NOT NULL THEN '${api_url}/screenshots/' || id END AS \"Captura\"\nFROM detections WHERE $__timeFilter(timestamp) AND ('__all__' IN (${zone:sqlstring}) OR zone IN (${zone:sqlstring}))\nORDER BY timestamp DESC LIMIT 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Captura"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "image"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Abrir captura",
+                    "url": "${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Confianza máx."
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-RdYlGr"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Palomas"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "lg",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Estado de los dispositivos",
+      "description": "Último heartbeat de cada Raspberry Pi. Online = heartbeat hace menos de 180 s.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT d.id AS \"Dispositivo\", d.name AS \"Nombre\", d.zone AS \"Zona\",\n  CASE WHEN s.timestamp > now() - interval '180 seconds' THEN 'online' ELSE 'offline' END AS \"Estado\",\n  s.timestamp AS \"Último heartbeat\", s.cpu_temp_c AS \"CPU °C\", s.mem_used_pct AS \"RAM %\",\n  s.disk_used_pct AS \"Disco %\", s.uptime_s AS \"Uptime\"\nFROM devices d\nLEFT JOIN LATERAL (SELECT * FROM device_status WHERE device_id = d.id ORDER BY timestamp DESC LIMIT 1) s ON true\nWHERE ('__all__' IN (${zone:sqlstring}) OR d.zone IN (${zone:sqlstring}))\nORDER BY d.id"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Estado"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "online": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "offline": {
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU °C"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "RAM %|Disco %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Uptime"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Temperatura de CPU",
+      "description": "Temperatura de la CPU de cada Raspberry Pi según sus heartbeats.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "econest-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "econest-pg"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT s.timestamp AS time, s.device_id AS metric, s.cpu_temp_c AS value\nFROM device_status s JOIN devices d ON d.id = s.device_id\nWHERE $__timeFilter(s.timestamp) AND s.cpu_temp_c IS NOT NULL AND ('__all__' IN (${zone:sqlstring}) OR d.zone IN (${zone:sqlstring}))\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "line+area"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}

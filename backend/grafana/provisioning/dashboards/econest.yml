@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: EcoNest
+    folder: EcoNest
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false   # el dashboard vive en el repo: los cambios se hacen en el JSON
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
