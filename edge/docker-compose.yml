@@ -1,0 +1,58 @@
+# Servicios del borde en la Raspberry Pi 5:
+#   PIR -> [motion] -> MQTT -> [detector] -> MQTT -> [uplink] -> backend
+# Uso (desde edge/):  cp .env.example .env  &&  docker compose up -d --build
+#
+# Todos usan la red del host (network_mode: host), así config.yaml funciona igual
+# con y sin Docker: mqtt.host = localhost y backend.url es la del servidor.
+
+x-edge: &edge
+  build:
+    context: ..
+    dockerfile: edge/Dockerfile
+  image: econest-edge
+  network_mode: host
+  restart: unless-stopped
+  volumes:
+    - ../config.yaml:/app/config.yaml:ro   # cp config.example.yaml config.yaml en la raíz
+    - edge-data:/data                      # pesos de YOLO (yolo11n.pt) y ajustes de Ultralytics
+  depends_on:
+    mosquitto:
+      condition: service_healthy
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-h", "127.0.0.1", "-t", "$$SYS/broker/version", "-C", "1", "-W", "3"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Proceso principal: PIR -> foto -> econest/camera/image
+  motion:
+    <<: *edge
+    command: ["python", "-m", "econest_yolo.motion", "--config", "/app/config.yaml"]
+    devices:
+      # gpiozero (lgpio) puede abrir gpiochip0 o gpiochip4 según la versión: se expone el mismo chip con los dos nombres.
+      - ${GPIO_CHIP:-/dev/gpiochip0}:/dev/gpiochip0
+      - ${GPIO_CHIP:-/dev/gpiochip0}:/dev/gpiochip4
+      - ${CAMERA_DEVICE:-/dev/video0}:/dev/video0
+
+  # YOLO: econest/camera/image -> econest/detections
+  detector:
+    <<: *edge
+    command: ["python", "-m", "econest_yolo", "--config", "/app/config.yaml"]
+
+  # econest/detections -> POST /detections, y heartbeat cada 60 s
+  uplink:
+    <<: *edge
+    command: ["python", "-m", "econest_yolo.uplink", "--config", "/app/config.yaml"]
+    environment:
+      ECONEST_DEVICE_TOKEN: ${ECONEST_DEVICE_TOKEN:?Define ECONEST_DEVICE_TOKEN en edge/.env}
+
+volumes:
+  edge-data:

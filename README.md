@@ -77,7 +77,7 @@ flowchart LR
 | Continuous integration ([`ci.yml`](.github/workflows/ci.yml)) | Done |
 | Motion-triggered camera capture on the Pi ([`motion.py`](econest_yolo/motion.py), publishes JPEGs to MQTT) | Done |
 | Raspberry Pi heartbeat (CPU temperature, load, memory, disk, uptime) | Done: sent by the `uplink` in a background thread every 60 s (`heartbeat_interval`), see [`econest_yolo/README.md`](econest_yolo/README.md) |
-| `systemd` services for the Pi | Pending |
+| Edge services in Docker ([`edge/`](edge/docker-compose.yml): Mosquitto, motion, detector, uplink; start on boot) | Done. Tested on x86 without GPIO/camera; **pending a test on the Pi** |
 | HTTPS in front of the API | Pending |
 | Web frontend | Not in this repository yet |
 
@@ -94,6 +94,7 @@ flowchart LR
 ```
 backend/              REST API (FastAPI), database models, Grafana provisioning, docker-compose
 econest_yolo/         Edge services: YOLO detector (MQTT) and uplink to the backend
+edge/                 Docker image and docker-compose for the edge services on the Pi (with Mosquitto)
 scripts/              detect_file.py: run the detector on one image, no broker needed
 tests/                YOLO message and uplink tests, and the YOLO-to-backend contract test
 docs/                 Course brief and IoT challenge
@@ -136,6 +137,24 @@ curl -X POST localhost:8000/devices \
 ```
 
 ## 3. Edge: detector and uplink
+
+### Option A: Docker (recommended on the Pi)
+
+Everything that runs on the Raspberry Pi (Mosquitto broker, `motion`, detector and `uplink`) is in [`edge/docker-compose.yml`](edge/docker-compose.yml). Each service has `restart: unless-stopped`, so it starts again when the Pi boots, as long as Docker is enabled (`sudo systemctl enable docker`).
+
+```bash
+cp config.example.yaml config.yaml      # set backend.url and backend.device_id (mqtt.host stays localhost)
+cd edge
+cp .env.example .env                    # ECONEST_DEVICE_TOKEN=<token from step 2>
+docker compose up -d --build            # the first build on the Pi takes a while (PyTorch)
+docker compose logs -f                  # see what each service is doing
+```
+
+- The services use the host network, and the broker only listens on `127.0.0.1`.
+- `motion` gets the PIR GPIO chip and the webcam. On older Pi 5 kernels the RP1 chip is `/dev/gpiochip4`: change `GPIO_CHIP` in `edge/.env`.
+- The YOLO weights are downloaded once into the `edge-data` volume.
+
+### Option B: by hand (development)
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
