@@ -2,6 +2,16 @@ from dataclasses import dataclass
 import numpy as np
 from .config import ModelConfig
 
+def decode_jpeg(data: bytes) -> np.ndarray:
+    """Convierte los bytes de una imagen (JPEG/PNG) en un frame BGR para YOLO."""
+    import cv2  # import tardío: no hace falta para construir mensajes ni en CI
+
+    frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR) if data else None
+    if frame is None:
+        raise ValueError("imagen inválida")
+    return frame
+
+
 @dataclass
 class Detection:
     class_name: str

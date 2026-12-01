@@ -3,7 +3,7 @@ import logging
 import paho.mqtt.client as mqtt
 
 from .config import Config
-from .detector import BirdDetector
+from .detector import BirdDetector, decode_jpeg
 from .messages import build_payload
 
 log = logging.getLogger("econest_yolo")
@@ -21,7 +21,7 @@ def run(cfg: Config) -> None:
 
     def on_message(c, userdata, msg):
         try:
-            dets, w, h = detector.detect(msg.payload)
+            dets, w, h = detector.detect(decode_jpeg(msg.payload))
         except ValueError as e:
             log.warning("mensaje descartado: %s", e)
             return
