@@ -1,0 +1,5 @@
+# Contexto = raíz del repo; solo hacen falta requirements.txt y econest_yolo/.
+*
+!requirements.txt
+!econest_yolo/
+**/__pycache__
