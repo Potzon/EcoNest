@@ -73,7 +73,7 @@ flowchart LR
 | Backend REST API (FastAPI + PostgreSQL), device tokens, size limits, CORS | Done. See [`backend/README.md`](backend/README.md) |
 | Bird detection service over MQTT ([`econest_yolo`](econest_yolo/README.md)) | Done |
 | Uplink to the backend (MQTT to REST, with retries) | Done |
-| Grafana | Data source provisioned; **dashboards not created yet** |
+| Grafana dashboard ([`econest.json`](backend/grafana/provisioning/dashboards/json/econest.json)) | Done: pigeon count, timeline per zone, heat map, hour-of-day pattern, history with screenshots and device health, provisioned automatically |
 | Continuous integration ([`ci.yml`](.github/workflows/ci.yml)) | Done |
 | Motion-triggered camera capture on the Pi ([`motion.py`](econest_yolo/motion.py), publishes JPEGs to MQTT) | Done |
 | Raspberry Pi heartbeat (CPU temperature, load, memory, disk, uptime) | Done: sent by the `uplink` in a background thread every 60 s (`heartbeat_interval`), see [`econest_yolo/README.md`](econest_yolo/README.md) |
@@ -122,7 +122,7 @@ docker compose up --build
 ```
 
 - API: <http://localhost:8000> (OpenAPI docs at `/docs`)
-- Grafana: <http://localhost:3000> (user `admin`, password `GRAFANA_ADMIN_PASSWORD`)
+- Grafana: <http://localhost:3000> (user `admin`, password `GRAFANA_ADMIN_PASSWORD`). The **EcoNest · Palomas en Bilbao** dashboard is loaded automatically in the *EcoNest* folder. If the API is not reachable at `http://localhost:8000` from the browser, change the *URL de la API* field at the top so the screenshots load.
 
 The API refuses to start if `ADMIN_TOKEN` is missing or weak, and `docker compose` refuses to start if any secret in `.env` is empty.
 

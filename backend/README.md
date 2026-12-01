@@ -10,7 +10,10 @@ docker compose up --build
 ```
 
 - API: http://localhost:8000 (documentación interactiva en `/docs`)
-- Grafana: http://localhost:3000 (usuario `admin`, contraseña `GRAFANA_ADMIN_PASSWORD`). El datasource **EcoNest** ya viene configurado, con un usuario de solo lectura.
+- Grafana: http://localhost:3000 (usuario `admin`, contraseña `GRAFANA_ADMIN_PASSWORD`). El datasource **EcoNest** ya viene configurado, con un usuario de solo lectura, y el dashboard **EcoNest · Palomas en Bilbao** se carga solo en la carpeta *EcoNest*:
+  - Cifras clave (palomas, detecciones, zona con más palomas, dispositivos online), palomas por zona a lo largo del tiempo, mapa de calor, patrón por hora del día, últimas detecciones con su captura y estado/temperatura de las Raspberry Pi.
+  - Filtros: rango de tiempo y **Zona** (sale de la tabla `devices`). El campo **URL de la API** es la dirección desde la que el navegador abre las capturas (`/screenshots/{id}`).
+  - El dashboard es de solo lectura en Grafana: se edita en [`grafana/provisioning/dashboards/json/econest.json`](grafana/provisioning/dashboards/json/econest.json) y se recarga reiniciando Grafana. La capa de calor del mapa necesita WebGL en el navegador.
 
 > El script `docker/init-db.sh` solo se ejecuta al crear el volumen de Postgres por primera vez. Si cambias `GRAFANA_DB_PASSWORD` después, haz `docker compose down -v` (borra los datos).
 
@@ -91,4 +94,3 @@ Los tests usan SQLite por defecto. Para ejecutarlos contra Postgres: `DATABASE_U
 - **Migraciones:** ahora las tablas se crean al arrancar (`create_all`). Si el esquema cambia, habría que pasar a Alembic.
 - **Capturas en disco:** valen para el MVP. Más adelante, un bucket (S3/MinIO) y una política de borrado.
 - **HTTPS:** la API habla HTTP plano; el informe exige HTTPS, así que hay que ponerle delante un proxy inverso (Caddy o nginx) con certificado.
-- **Dashboards de Grafana:** el datasource está listo, pero los paneles (conteo, mapa de calor, historial, capturas) están por crear.
