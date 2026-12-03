@@ -19,6 +19,11 @@ motion:                 # proceso principal: python -m econest_yolo.motion
   pin: 24               # puerto Grove D24 = GPIO 24
   active_high: true
   cooldown: 5.0         # segundos mínimos entre fotos
+button:                 # botón con LED de Grove en el puerto D22 (lo usa el proceso motion)
+  led_pin: 22           # LED: se enciende al detectar un ave (null = sin LED)
+  button_pin: 23        # botón: foto manual sin esperar al PIR (2º pin del conector D22; null = sin botón)
+  button_active_high: false   # el botón de Grove da 0 al pulsarlo; true si va al revés
+  led_seconds: 3.0      # tiempo que el LED queda encendido por detección
 camera:
   device: /dev/video0   # webcam USB (Logitech QuickCam Chat)
   size: 352x288
