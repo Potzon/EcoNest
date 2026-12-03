@@ -46,6 +46,21 @@ class MotionConfig:
 
 
 @dataclass
+class ButtonLedConfig:
+    """Botón con LED de Grove en el puerto D22: LED en GPIO 22, botón en GPIO 23 (2º pin del conector).
+
+    - LED: se enciende `led_seconds` cuando el detector publica una detección.
+    - Botón: saca una foto a mano, sin esperar al PIR.
+    Poner un pin a null lo desactiva.
+    """
+
+    led_pin: int | None = 22
+    button_pin: int | None = 23
+    button_active_high: bool = False  # el botón de Grove pone la salida a 0 al pulsarlo
+    led_seconds: float = 3.0
+
+
+@dataclass
 class CameraConfig:
     """Captura con ffmpeg desde una webcam V4L2 (/dev/videoN)."""
 
@@ -65,6 +80,7 @@ class Config:
     backend: BackendConfig = field(default_factory=BackendConfig)
     motion: MotionConfig = field(default_factory=MotionConfig)
     camera: CameraConfig = field(default_factory=CameraConfig)
+    button: ButtonLedConfig = field(default_factory=ButtonLedConfig)
 
 
 def load_config(path: str | None = None) -> Config:
@@ -78,6 +94,7 @@ def load_config(path: str | None = None) -> Config:
             backend=BackendConfig(**raw.get("backend", {})),
             motion=MotionConfig(**raw.get("motion", {})),
             camera=CameraConfig(**raw.get("camera", {})),
+            button=ButtonLedConfig(**(raw.get("button") or {})),
         )
     # El token no debería vivir en el YAML: la variable de entorno manda.
     cfg.backend.token = os.getenv("ECONEST_DEVICE_TOKEN") or cfg.backend.token

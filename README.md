@@ -62,9 +62,10 @@ flowchart LR
 | Board | Raspberry Pi 5, 64-bit Raspberry Pi OS (inference runs on the CPU) |
 | Sensor | Grove PIR motion sensor on Grove port **D24** (GPIO 24), output high on motion |
 | Camera | Logitech QuickCam Chat (USB webcam, `/dev/video0`, 352x288), captured with `ffmpeg` + `libv4l2` |
-| Actuators | _None defined yet_ |
+| Button with LED | Grove LED button on Grove port **D22**: LED on GPIO 22, button on GPIO 23 (the connector's second pin) |
+| Actuator | The button's LED lights up for 3 s (`button.led_seconds`) every time the detector finds a bird |
 
-> The course brief asks the README to describe the sensors and actuators used and how they are connected. This table must be completed by whoever owns the hardware.
+The button takes a photo on demand, without waiting for the PIR, which is handy for demos. Both are handled by the `motion` process; set `led_pin` or `button_pin` to `null` in `config.yaml` to disable them.
 
 # Project status
 
@@ -76,6 +77,7 @@ flowchart LR
 | Grafana dashboard ([`econest.json`](backend/grafana/provisioning/dashboards/json/econest.json)) | Done: pigeon count, timeline per zone, heat map, hour-of-day pattern, history with screenshots and device health, provisioned automatically |
 | Continuous integration ([`ci.yml`](.github/workflows/ci.yml)) | Done |
 | Motion-triggered camera capture on the Pi ([`motion.py`](econest_yolo/motion.py), publishes JPEGs to MQTT) | Done |
+| Detection LED and manual-photo button (Grove, D22) | Done; pending a test on the Pi |
 | Raspberry Pi heartbeat (CPU temperature, load, memory, disk, uptime) | Done: sent by the `uplink` in a background thread every 60 s (`heartbeat_interval`), see [`econest_yolo/README.md`](econest_yolo/README.md) |
 | Edge services in Docker ([`edge/`](edge/docker-compose.yml): Mosquitto, motion, detector, uplink; start on boot) | Done. Tested on x86 without GPIO/camera; **pending a test on the Pi** |
 | HTTPS in front of the API | Pending |
