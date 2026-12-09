@@ -19,22 +19,31 @@ import time
 import httpx
 import paho.mqtt.client as mqtt
 
+from .annotate import draw_boxes
 from .config import BackendConfig, Config, load_config
 from .heartbeat import start_background
 
 log = logging.getLogger("econest_yolo.uplink")
 
 
-def to_backend_payload(msg: dict, device_id: str, max_screenshot_bytes: int = 2_000_000) -> dict:
+def to_backend_payload(
+    msg: dict, device_id: str, max_screenshot_bytes: int = 2_000_000, min_confidence: float = 0.0
+) -> dict | None:
     """Traduce el JSON de econest_yolo al de POST /detections.
 
+    - solo se envían las detecciones con confianza >= min_confidence; si no
+      queda ninguna devuelve None (no se envía nada)
+    - la captura se envía con los bounding boxes dibujados
     - bbox: [x1, y1, x2, y2] -> [x, y, w, h]
     - image_b64 -> screenshot (se omite si supera el límite del backend)
     - NO se envían `count` ni `location`: el backend los deriva de las
       detecciones y del dispositivo registrado.
     """
+    kept = [d for d in msg["detections"] if d["confidence"] >= min_confidence]
+    if not kept:
+        return None
     detections = []
-    for d in msg["detections"]:
+    for d in kept:
         x1, y1, x2, y2 = d["bbox_xyxy"]
         detections.append(
             {"class": d["class"], "confidence": d["confidence"], "bbox": [x1, y1, x2 - x1, y2 - y1]}
@@ -42,6 +51,7 @@ def to_backend_payload(msg: dict, device_id: str, max_screenshot_bytes: int = 2_
     out = {"device_id": device_id, "timestamp": msg["timestamp"], "detections": detections}
     b64 = msg.get("image_b64")
     if b64:
+        b64 = draw_boxes(b64, kept)
         if len(b64) * 3 // 4 <= max_screenshot_bytes:
             out["screenshot"] = b64
         else:
@@ -70,7 +80,12 @@ class Uplink:
     def send(self, msg: dict) -> bool:
         """True = terminado (enviado o inviable); False = reintentar más tarde."""
         try:
-            payload = to_backend_payload(msg, self.cfg.device_id, self.cfg.max_screenshot_bytes)
+            payload = to_backend_payload(
+                msg, self.cfg.device_id, self.cfg.max_screenshot_bytes, self.cfg.min_confidence
+            )
+            if payload is None:
+                log.info("detecciones por debajo de min_confidence=%s; no se envía", self.cfg.min_confidence)
+                return True
             r = self.http.post("/detections", json=payload)
         except (KeyError, ValueError, TypeError) as e:
             log.error("mensaje con formato inesperado, descartado: %r", e)

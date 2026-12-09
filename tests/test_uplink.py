@@ -59,3 +59,42 @@ def test_queue_is_bounded():
     for _ in range(5):
         u.submit(MSG)
     assert u.queue.qsize() == 2
+
+
+def _jpeg(w=200, h=150):
+    import cv2
+    import numpy as np
+
+    ok, enc = cv2.imencode(".jpg", np.full((h, w, 3), 255, np.uint8))
+    return base64.b64encode(enc.tobytes()).decode()
+
+
+def test_min_confidence_filters_detections():
+    msg = dict(MSG, detections=[
+        {"class": "bird", "class_id": 14, "confidence": 0.9, "bbox_xyxy": [10, 10, 50, 50]},
+        {"class": "bird", "class_id": 14, "confidence": 0.3, "bbox_xyxy": [60, 60, 90, 90]},
+        {"class": "bird", "class_id": 14, "confidence": 0.5, "bbox_xyxy": [100, 60, 130, 90]},
+    ])
+    out = to_backend_payload(msg, "nest-01", min_confidence=0.5)
+    assert [d["confidence"] for d in out["detections"]] == [0.9, 0.5]
+
+
+def test_nothing_sent_when_all_below_threshold():
+    assert to_backend_payload(MSG, "nest-01", min_confidence=0.95) is None
+    sent = []
+    up = _uplink(lambda r: sent.append(r) or httpx.Response(201, json={"id": "x"}))
+    up.cfg.min_confidence = 0.95
+    assert up.send(MSG) is True and sent == []
+
+
+def test_screenshot_has_boxes_drawn():
+    import cv2
+    import numpy as np
+
+    msg = dict(MSG, image_b64=_jpeg(), detections=[
+        {"class": "bird", "class_id": 14, "confidence": 0.9, "bbox_xyxy": [40.0, 40.0, 120.0, 100.0]}])
+    out = to_backend_payload(msg, "nest-01", min_confidence=0.5)
+    img = cv2.imdecode(np.frombuffer(base64.b64decode(out["screenshot"]), np.uint8), cv2.IMREAD_COLOR)
+    assert img.shape[:2] == (150, 200)
+    assert img[70, 40].tolist() != [255, 255, 255]  # borde izquierdo del box
+    assert img[70, 80].tolist() == [255, 255, 255]  # interior intacto
