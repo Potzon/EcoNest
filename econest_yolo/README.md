@@ -86,6 +86,7 @@ Adjust `mqtt.host` (and credentials, if applicable) to match the actual broker. 
 | `mqtt.output_topic` | `econest/detections` | Output topic (JSON) |
 | `model.weights` | `yolo11n.pt` | Path or name of the weights |
 | `model.conf` | `0.25` | Confidence threshold |
+| `backend.min_confidence` | `0.5` | Minimum confidence for a detection to be sent to the backend/Grafana (the screenshot is sent with bounding boxes drawn) |
 | `model.classes` | `[14]` | Class IDs to detect (14 = `bird` in COCO) |
 | `model.device` | `cpu` | Inference device |
 
