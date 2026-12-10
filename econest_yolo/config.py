@@ -48,7 +48,7 @@ class MotionConfig:
 class UltrasonicConfig:
     """Sensor de ultrasonidos"""
 
-    pin: int = 5
+    pin: int = 24
     threshold_cm: float = 50.01
 
 
