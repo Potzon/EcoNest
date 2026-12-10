@@ -44,6 +44,13 @@ class MotionConfig:
     poll_interval: float = 0.05  # segundos entre lecturas del pin
     cooldown: float = 5.0  # mínimo entre fotos; si el PIR sigue a 1, otra foto cada `cooldown`
 
+@dataclass
+class UltrasonicConfig:
+    """Sensor de ultrasonidos"""
+
+    pin: int = 5
+    threshold_cm: float = 50.01
+
 
 @dataclass
 class ButtonLedConfig:
@@ -79,6 +86,7 @@ class Config:
     model: ModelConfig = field(default_factory=ModelConfig)
     backend: BackendConfig = field(default_factory=BackendConfig)
     motion: MotionConfig = field(default_factory=MotionConfig)
+    ultrasonic: UltrasonicConfig = field(default_factory=UltrasonicConfig)
     camera: CameraConfig = field(default_factory=CameraConfig)
     button: ButtonLedConfig = field(default_factory=ButtonLedConfig)
 
@@ -88,14 +96,15 @@ def load_config(path: str | None = None) -> Config:
     if path:
         with open(path) as f:
             raw = yaml.safe_load(f) or {}
-        cfg = Config(
-            mqtt=MqttConfig(**raw.get("mqtt", {})),
-            model=ModelConfig(**raw.get("model", {})),
-            backend=BackendConfig(**raw.get("backend", {})),
-            motion=MotionConfig(**raw.get("motion", {})),
-            camera=CameraConfig(**raw.get("camera", {})),
-            button=ButtonLedConfig(**(raw.get("button") or {})),
-        )
+            cfg = Config(
+                mqtt=MqttConfig(**raw.get("mqtt", {})),
+                model=ModelConfig(**raw.get("model", {})),
+                backend=BackendConfig(**raw.get("backend", {})),
+                motion=MotionConfig(**raw.get("motion", {})),
+                ultrasonic=UltrasonicConfig(**raw.get("ultrasonic", {})),
+                camera=CameraConfig(**raw.get("camera", {})),
+                button=ButtonLedConfig(**(raw.get("button") or {})),
+            )
     # El token no debería vivir en el YAML: la variable de entorno manda.
     cfg.backend.token = os.getenv("ECONEST_DEVICE_TOKEN") or cfg.backend.token
     return cfg
