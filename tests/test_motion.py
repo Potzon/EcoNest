@@ -21,7 +21,7 @@ def test_trigger_fires_on_motion_and_respects_cooldown():
 
 def test_loop_captures_and_publishes_once_per_motion():
     cfg = Config(motion=MotionConfig(cooldown=5, poll_interval=1))
-    levels = iter([False, True, True, False, False])
+    distances = iter([None, 10.0, 10.0, None, None])  # None = nada cerca; 10 cm < umbral
     now = iter(range(100))
     published: list[bytes] = []
     pending = [5]  # número de iteraciones
@@ -30,7 +30,7 @@ def test_loop_captures_and_publishes_once_per_motion():
         pending[0] -= 1
         return pending[0] < 0
 
-    loop(cfg, lambda: next(levels), lambda: JPEG, published.append,
+    loop(cfg, lambda: next(distances), lambda: JPEG, published.append,
          clock=lambda: next(now), sleep=lambda s: None, stop=stop)  # fmt: skip
     assert published == [JPEG]
 
@@ -52,7 +52,7 @@ def test_loop_survives_camera_errors():
         pending[0] -= 1
         return pending[0] < 0
 
-    loop(cfg, lambda: True, capture, published.append, sleep=lambda s: None, stop=stop)
+    loop(cfg, lambda: 10.0, capture, published.append, sleep=lambda s: None, stop=stop)
     assert published == [JPEG]
 
 
@@ -91,7 +91,7 @@ def test_button_takes_one_photo_per_press_without_motion():
     cfg = Config(motion=MotionConfig(cooldown=5, poll_interval=0))
     buttons = iter([False, True, True, True, False, True])  # dos pulsaciones (la 1ª mantenida)
     published: list[bytes] = []
-    loop(cfg, lambda: False, lambda: JPEG, published.append, clock=lambda: 0,
+    loop(cfg, lambda: None, lambda: JPEG, published.append, clock=lambda: 0,
          sleep=lambda s: None, stop=_stop_after(6), read_button=lambda: next(buttons))  # fmt: skip
     assert published == [JPEG, JPEG]
 
