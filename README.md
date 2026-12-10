@@ -34,7 +34,7 @@ Each Raspberry Pi takes pictures, detects birds with a YOLO model running on the
 ```mermaid
 flowchart LR
     subgraph Pi["Raspberry Pi 5 (edge)"]
-        PIR[PIR sensor D24] --> MOT[motion]
+        US[Ultrasonic sensor D24] --> MOT[motion]
         CAM[USB camera] --> MOT
         MOT -->|JPEG| M1([MQTT: econest/camera/image])
         M1 --> YOLO["econest_yolo (YOLO11n)"]
@@ -60,12 +60,12 @@ flowchart LR
 | Component | Detail |
 |---|---|
 | Board | Raspberry Pi 5, 64-bit Raspberry Pi OS (inference runs on the CPU) |
-| Sensor | Grove PIR motion sensor on Grove port **D24** (GPIO 24), output high on motion |
+| Sensor | Grove Ultrasonic Distance sensor on Grove port **D24** (GPIO 24) |
 | Camera | Logitech QuickCam Chat (USB webcam, `/dev/video0`, 352x288), captured with `ffmpeg` + `libv4l2` |
 | Button with LED | Grove LED button on Grove port **D22**: LED on GPIO 22, button on GPIO 23 (the connector's second pin) |
 | Actuator | The button's LED lights up for 3 s (`button.led_seconds`) every time the detector finds a bird |
 
-The button takes a photo on demand, without waiting for the PIR, which is handy for demos. Both are handled by the `motion` process; set `led_pin` or `button_pin` to `null` in `config.yaml` to disable them.
+The button takes a photo on demand, without waiting for the Ultrasonic Sensor, which is handy for demos. Both are handled by the `motion` process; set `led_pin` or `button_pin` to `null` in `config.yaml` to disable them.
 
 # Project status
 
@@ -77,11 +77,9 @@ The button takes a photo on demand, without waiting for the PIR, which is handy 
 | Grafana dashboard ([`econest.json`](backend/grafana/provisioning/dashboards/json/econest.json)) | Done: pigeon count, timeline per zone, heat map, hour-of-day pattern, history with screenshots and device health, provisioned automatically |
 | Continuous integration ([`ci.yml`](.github/workflows/ci.yml)) | Done |
 | Motion-triggered camera capture on the Pi ([`motion.py`](econest_yolo/motion.py), publishes JPEGs to MQTT) | Done |
-| Detection LED and manual-photo button (Grove, D22) | Done; pending a test on the Pi |
+| Detection LED and manual-photo button (Grove, D22) | Done |
 | Raspberry Pi heartbeat (CPU temperature, load, memory, disk, uptime) | Done: sent by the `uplink` in a background thread every 60 s (`heartbeat_interval`), see [`econest_yolo/README.md`](econest_yolo/README.md) |
-| Edge services in Docker ([`edge/`](edge/docker-compose.yml): Mosquitto, motion, detector, uplink; start on boot) | Done. Tested on x86 without GPIO/camera; **pending a test on the Pi** |
-| HTTPS in front of the API | Pending |
-| Web frontend | Not in this repository yet |
+| Edge services in Docker ([`edge/`](edge/docker-compose.yml): Mosquitto, motion, detector, uplink; start on boot) | Done |
 
 **Known limitations**
 
@@ -153,7 +151,7 @@ docker compose logs -f                  # see what each service is doing
 ```
 
 - The services use the host network, and the broker only listens on `127.0.0.1`.
-- `motion` gets the PIR GPIO chip and the webcam. On older Pi 5 kernels the RP1 chip is `/dev/gpiochip4`: change `GPIO_CHIP` in `edge/.env`.
+- `motion` gets the Ultrasonic GPIO chip and the webcam. On older Pi 5 kernels the RP1 chip is `/dev/gpiochip4`: change `GPIO_CHIP` in `edge/.env`.
 - The YOLO weights are downloaded once into the `edge-data` volume.
 
 ### Option B: by hand (development)
