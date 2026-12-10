@@ -48,7 +48,11 @@ def test_yolo_message_is_accepted_by_backend():
         out = r.json()
         assert out["count"] == 1 and out["zone"] == "Doña Casilda"
         assert out["detections"][0]["bbox"] == [10.0, 5.0, 20.0, 20.0]
-        assert c.get(out["screenshot_url"]).content == jpeg
+        # La captura llega con el bounding box dibujado (annotate.draw_boxes): no es
+        # idéntica byte a byte, pero sigue siendo un JPEG del mismo tamaño y con el box.
+        shot = Image.open(io.BytesIO(c.get(out["screenshot_url"]).content))
+        assert shot.format == "JPEG" and shot.size == (64, 48)
+        assert shot.convert("RGB").getpixel((10, 15)) != Image.open(io.BytesIO(jpeg)).convert("RGB").getpixel((10, 15))
 
 
 def test_heartbeat_makes_device_online():

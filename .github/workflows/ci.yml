@@ -137,10 +137,12 @@ jobs:
             backend/requirements.txt
 
       # ultralytics arrastra PyTorch y los tests no lo necesitan: el detector
-      # lo importa de forma tardía. Se instala todo lo demás.
-      - name: Instalar dependencias (sin ultralytics)
+      # lo importa de forma tardía. lgpio solo se publica como código fuente y
+      # necesita swig + liblgpio para compilar; motion.py lo importa de forma tardía.
+      # Se instala todo lo demás.
+      - name: Instalar dependencias (sin ultralytics ni lgpio)
         run: |
-          grep -v -i '^ultralytics' requirements.txt > /tmp/requirements-ci.txt
+          grep -v -i -E '^(ultralytics|lgpio)' requirements.txt > /tmp/requirements-ci.txt
           pip install -r /tmp/requirements-ci.txt -r backend/requirements.txt
 
       - name: Tests
