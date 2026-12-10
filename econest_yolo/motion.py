@@ -26,18 +26,9 @@ from collections.abc import Callable
 import paho.mqtt.client as mqtt
 
 from .camera import CaptureError, capture_jpeg
-from .config import ButtonLedConfig, Config, MotionConfig, load_config
+from .config import ButtonLedConfig, Config, UltrasonicConfig, load_config
 
 log = logging.getLogger("econest_yolo.motion")
-
-
-def gpio_reader(cfg: MotionConfig) -> Callable[[], bool]:
-    """Devuelve una función que lee el PIR (True = movimiento)."""
-    from gpiozero import DigitalInputDevice  # import tardío: no hace falta en CI
-
-    # pull_up=None: el PIR de Grove tiene salida activa, no necesita resistencia.
-    dev = DigitalInputDevice(cfg.pin, pull_up=None, active_state=cfg.active_high)
-    return lambda: bool(dev.value)
 
 
 def button_reader(cfg: ButtonLedConfig) -> Callable[[], bool]:
@@ -64,6 +55,69 @@ def led_flasher(cfg: ButtonLedConfig) -> Callable[[], None]:
     # otra detección mientras está encendido, vuelve a empezar la cuenta.
     return lambda: led.blink(on_time=cfg.led_seconds, off_time=0, n=1, background=True)
 
+def ultrasonic_reader(cfg: UltrasonicConfig) -> Callable[[], float | None]:
+    """Lee la distancia del Grove Ultrasonic Ranger mediante lgpio."""
+    import lgpio
+
+    chip = 0
+    pin = cfg.pin
+
+    handle = lgpio.gpiochip_open(chip)
+
+    try:
+        lgpio.gpio_claim_output(handle, pin, 0)
+    except Exception:
+        lgpio.gpiochip_close(handle)
+        raise
+
+    mode = "output"
+
+    def read_distance() -> float | None:
+        nonlocal mode
+
+        # Preparar el pin como salida.
+        if mode == "input":
+            lgpio.gpio_free(handle, pin)
+            lgpio.gpio_claim_output(handle, pin, 0)
+            mode = "output"
+
+        lgpio.gpio_write(handle, pin, 0)
+        time.sleep(0.000002)
+
+        lgpio.gpio_write(handle, pin, 1)
+        time.sleep(0.000010)
+
+        lgpio.gpio_write(handle, pin, 0)
+
+        lgpio.gpio_free(handle, pin)
+        lgpio.gpio_claim_input(handle, pin)
+        mode = "input"
+
+        timeout = 0.030
+        deadline = time.monotonic() + timeout
+
+        while lgpio.gpio_read(handle, pin) == 0:
+            if time.monotonic() > deadline:
+                return None
+
+        pulse_start = time.monotonic()
+
+        while lgpio.gpio_read(handle, pin) == 1:
+            if time.monotonic() > deadline:
+                return None
+
+        pulse_end = time.monotonic()
+
+        # Conversion
+        distance = (pulse_end - pulse_start) * 17150
+
+        if distance <= 0:
+            return None
+
+        return distance
+
+    return read_distance
+
 
 class MotionTrigger:
     """Decide cuándo sacar foto: en cuanto hay movimiento y, mientras siga
@@ -84,7 +138,7 @@ class MotionTrigger:
 
 def loop(
     cfg: Config,
-    read_motion: Callable[[], bool],
+    read_distance: Callable[[], float | None],
     capture: Callable[[], bytes],
     publish: Callable[[bytes], None],
     clock: Callable[[], float] = time.monotonic,
@@ -94,20 +148,37 @@ def loop(
 ) -> None:
     trigger = MotionTrigger(cfg.motion.cooldown)
     was_pressed = False
+
     while not stop():
-        active = read_motion()
+        distance = read_distance()
+
+        active = (
+            distance is not None
+            and distance < cfg.ultrasonic.threshold_cm
+        )
+
         pressed = read_button()
-        manual = pressed and not was_pressed  # solo al pulsar, no mientras se mantiene
+        manual = pressed and not was_pressed
         was_pressed = pressed
+
         if manual or trigger.update(active, clock()):
-            log.info("botón pulsado: sacando foto" if manual else "movimiento detectado: sacando foto")
+            if manual:
+                log.info("botón pulsado: sacando foto")
+            else:
+                log.info("objeto cercano (%.1f cm): sacando foto", distance)
+
             try:
                 jpeg = capture()
             except CaptureError as e:
                 log.error("no se pudo sacar la foto: %s", e)
             else:
                 publish(jpeg)
-                log.info("foto publicada (%d bytes) en %s", len(jpeg), cfg.mqtt.input_topic)
+                log.info(
+                    "foto publicada (%d bytes) en %s",
+                    len(jpeg),
+                    cfg.mqtt.input_topic,
+                )
+
         sleep(cfg.motion.poll_interval)
 
 
@@ -131,15 +202,20 @@ def run(cfg: Config) -> None:
     client.connect(cfg.mqtt.host, cfg.mqtt.port)
     client.loop_start()  # hilo de red: reconecta solo si el broker se reinicia
 
-    read_motion = gpio_reader(cfg.motion)
+    read_distance = ultrasonic_reader(cfg.ultrasonic)
     read_button = button_reader(cfg.button)
-    log.info("vigilando el PIR en GPIO %d", cfg.motion.pin)
+
+    log.info(
+        "vigilando el sensor ultrasónico en GPIO %d (umbral: %.1f cm)",
+        cfg.ultrasonic.pin,
+        cfg.ultrasonic.threshold_cm,
+    )
     if cfg.button.button_pin is not None:
         log.info("botón de foto manual en GPIO %d, LED en GPIO %s", cfg.button.button_pin, cfg.button.led_pin)
     try:
         loop(
             cfg,
-            read_motion,
+            read_distance,
             capture=lambda: capture_jpeg(cfg.camera),
             publish=lambda jpeg: client.publish(cfg.mqtt.input_topic, jpeg, qos=1),
             read_button=read_button,

@@ -5,7 +5,7 @@ FROM python:3.12-slim-bookworm
 # ffmpeg: captura de la webcam. libv4l-0: v4l2convert.so para la QuickCam (LD_PRELOAD).
 # libgl1/libglib2.0-0: los necesita opencv-python (dependencia de ultralytics).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ffmpeg libv4l-0 libgl1 libglib2.0-0 \
+        ffmpeg gcc libc6-dev make python3-dev libv4l-0 libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
