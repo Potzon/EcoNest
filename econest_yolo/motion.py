@@ -56,13 +56,60 @@ def led_flasher(cfg: ButtonLedConfig) -> Callable[[], None]:
     return lambda: led.blink(on_time=cfg.led_seconds, off_time=0, n=1, background=True)
 
 def ultrasonic_reader(cfg: UltrasonicConfig) -> Callable[[], float | None]:
-    """Devuelve la distancia medida en centímetros"""
-    from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger
+    """Lee la distancia del Grove Ultrasonic Ranger mediante lgpio."""
+    import lgpio
 
-    sensor = GroveUltrasonicRanger(cfg.pin)
+    chip = 0
+    pin = cfg.pin
 
-    def read_distance():
-        distance = sensor.get_distance()
+    handle = lgpio.gpiochip_open(chip)
+
+    try:
+        lgpio.gpio_claim_output(handle, pin, 0)
+    except Exception:
+        lgpio.gpiochip_close(handle)
+        raise
+
+    mode = "output"
+
+    def read_distance() -> float | None:
+        nonlocal mode
+
+        # Preparar el pin como salida.
+        if mode == "input":
+            lgpio.gpio_free(handle, pin)
+            lgpio.gpio_claim_output(handle, pin, 0)
+            mode = "output"
+
+        lgpio.gpio_write(handle, pin, 0)
+        time.sleep(0.000002)
+
+        lgpio.gpio_write(handle, pin, 1)
+        time.sleep(0.000010)
+
+        lgpio.gpio_write(handle, pin, 0)
+
+        lgpio.gpio_free(handle, pin)
+        lgpio.gpio_claim_input(handle, pin)
+        mode = "input"
+
+        timeout = 0.030
+        deadline = time.monotonic() + timeout
+
+        while lgpio.gpio_read(handle, pin) == 0:
+            if time.monotonic() > deadline:
+                return None
+
+        pulse_start = time.monotonic()
+
+        while lgpio.gpio_read(handle, pin) == 1:
+            if time.monotonic() > deadline:
+                return None
+
+        pulse_end = time.monotonic()
+
+        # Conversion
+        distance = (pulse_end - pulse_start) * 17150
 
         if distance <= 0:
             return None
