@@ -20,7 +20,7 @@ motion:                 # proceso principal: python -m econest_yolo.motion
   active_high: true
   cooldown: 5.0         # segundos mínimos entre fotos
 ultrasonic:
-  pin: 5
+  pin: 24
   threshold_cm: 50
 button:                 # botón con LED de Grove en el puerto D22 (lo usa el proceso motion)
   led_pin: 22           # LED: se enciende al detectar un ave (null = sin LED)
