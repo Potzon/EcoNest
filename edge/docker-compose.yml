@@ -36,8 +36,9 @@ services:
   motion:
     <<: *edge
     command: ["python", "-m", "econest_yolo.motion", "--config", "/app/config.yaml"]
+    group_add:
+      - "986"
     devices:
-      # gpiozero (lgpio) puede abrir gpiochip0 o gpiochip4 según la versión: se expone el mismo chip con los dos nombres.
       - ${GPIO_CHIP:-/dev/gpiochip0}:/dev/gpiochip0
       - ${GPIO_CHIP:-/dev/gpiochip0}:/dev/gpiochip4
       - ${CAMERA_DEVICE:-/dev/video0}:/dev/video0
